@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "test:convert": "node src/cli-convert.js",
-    "test:print": "node src/test-print.js"
+    "test:print": "node src/test-print.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "pngjs": "^7.0.0",
