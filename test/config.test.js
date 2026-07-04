@@ -53,6 +53,15 @@ test("saveConfig merges printer fields", () => {
   assert.equal(config.printer.id, "ABC-123");
 });
 
+test("saveConfig keeps scalar fields when printer is added later", () => {
+  fs.rmSync(configFile, { force: true });
+  saveConfig({ width: 576 });
+  saveConfig({ printer: { name: "X" } });
+  const { config } = loadConfig();
+  assert.equal(config.width, 576);
+  assert.equal(config.printer.name, "X");
+});
+
 test("saveConfig rejects invalid values", () => {
   assert.throws(() => saveConfig({ width: 100 }));
   assert.throws(() => saveConfig({ energy: 5 }));

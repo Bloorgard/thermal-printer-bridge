@@ -65,7 +65,7 @@ function applyEnv(config) {
   if (env.THERMAL_BRIDGE_ENERGY) config.energy = Number(env.THERMAL_BRIDGE_ENERGY);
   if (env.THERMAL_BRIDGE_PRINT_PROFILE) config.profile = env.THERMAL_BRIDGE_PRINT_PROFILE;
   if (env.THERMAL_BRIDGE_TRIM !== undefined) config.trim = env.THERMAL_BRIDGE_TRIM !== "0";
-  if (env.THERMAL_BRIDGE_TRIM_HORIZONTAL !== undefined) config.trimHorizontal = env.THERMAL_BRIDGE_TRIM_HORIZONTAL === "1";
+  if (env.THERMAL_BRIDGE_TRIM_HORIZONTAL !== undefined) config.trimHorizontal = env.THERMAL_BRIDGE_TRIM_HORIZONTAL !== "0";
   if (env.THERMAL_BRIDGE_DITHER !== undefined) config.dither = env.THERMAL_BRIDGE_DITHER !== "0";
   return config;
 }
