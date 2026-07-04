@@ -31,6 +31,7 @@ if [ "$LOCAL_MODE" = "1" ]; then
   rsync -a --delete --exclude node_modules --exclude .git "$SRC_DIR/" "$APP_DIR/"
 else
   TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
   echo "Скачиваю Thermal Bridge…"
   curl -fsSL "$TARBALL_URL" | tar -xz -C "$TMP_DIR" --strip-components 1
   rsync -a --delete --exclude node_modules "$TMP_DIR/" "$APP_DIR/"
@@ -70,6 +71,7 @@ cat > "$PLIST_PATH" <<PLIST
   <key>EnvironmentVariables</key>
   <dict>
     <key>THERMAL_BRIDGE_LOG</key><string>$LOG_DIR/thermal-bridge-server.log</string>
+    <key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
 </dict>
 </plist>
@@ -80,12 +82,13 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST_PATH"
 echo "Сервис запущен (автостарт при входе в систему)."
 
 echo "Для установки системного принтера потребуется пароль администратора."
+echo "(Сервис уже установлен: если этот шаг сорвётся, просто запусти скрипт ещё раз.)"
 sudo install -m 755 "$APP_DIR/cups/thermal-bridge" /usr/libexec/cups/backend/thermal-bridge
 sudo launchctl kickstart -k system/org.cups.cupsd 2>/dev/null || true
 sudo lpadmin -p Thermal_Bridge -E -v "thermal-bridge://default" \
   -P "$APP_DIR/cups/thermal-bridge.ppd" \
   -o printer-is-shared=false -o printer-error-policy=retry-current-job
-lpoptions -p Thermal_Bridge -o PageSize=Receipt58 >/dev/null
+lpoptions -p Thermal_Bridge -o PageSize=Receipt58 >/dev/null || true
 echo "Принтер Thermal_Bridge добавлен."
 
 sleep 1
