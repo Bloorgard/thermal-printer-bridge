@@ -1,0 +1,15 @@
+{
+  "name": "thermal-printer-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test:convert": "node src/cli-convert.js",
+    "test:print": "node src/test-print.js"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0",
+    "serialport": "^12.0.0"
+  }
+}

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thermal Bridge Test Page</title>
+  <style>
+    @page {
+      size: 58mm 160mm;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: #eef1f4;
+      color: #111;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .screen {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(280px, 48mm) minmax(260px, 420px);
+      gap: 24px;
+      align-items: start;
+      justify-content: center;
+      padding: 32px;
+    }
+
+    .receipt {
+      width: 48mm;
+      min-height: 120mm;
+      padding: 3mm 3mm 8mm;
+      background: #fff;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .16);
+      font-size: 12pt;
+      line-height: 1.25;
+      letter-spacing: 0;
+      overflow-wrap: break-word;
+    }
+
+    .receipt h1 {
+      margin: 0 0 4mm;
+      font-size: 17pt;
+      line-height: 1.05;
+      text-align: center;
+    }
+
+    .receipt p {
+      margin: 0 0 3mm;
+    }
+
+    .receipt .small {
+      font-size: 9pt;
+    }
+
+    .receipt .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10pt;
+    }
+
+    .receipt .rule {
+      border-top: 1px dashed #111;
+      margin: 4mm 0;
+    }
+
+    .panel {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+      padding: 18px;
+      background: #fff;
+      border: 1px solid #d4d9de;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .08);
+    }
+
+    button {
+      height: 42px;
+      border: 0;
+      border-radius: 6px;
+      background: #111;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .hint {
+      margin: 0;
+      color: #59616a;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    @media print {
+      html,
+      body {
+        width: 58mm;
+        min-height: 0;
+        background: #fff;
+      }
+
+      .screen {
+        display: block;
+        padding: 0;
+      }
+
+      .panel {
+        display: none;
+      }
+
+      .receipt {
+        width: 48mm;
+        min-height: 0;
+        padding: 3mm 3mm 6mm;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="screen">
+    <article class="receipt" contenteditable="true" spellcheck="false">
+      <h1>Проверка печати</h1>
+      <p>Thermal Bridge</p>
+      <p>Принтер: MX10</p>
+      <p>Размер: 58 mm receipt</p>
+      <div class="rule"></div>
+      <p>Строка текста без переносов по буквам.</p>
+      <p>1234567890</p>
+      <p class="mono">SKU-001  2 x 150</p>
+      <div class="rule"></div>
+      <p class="small">Если этот чек выглядит ровно, системная печать работает корректно.</p>
+    </article>
+
+    <aside class="panel">
+      <button type="button" onclick="window.print()">Печать</button>
+      <p class="hint">Текст чека слева можно редактировать прямо на странице. В диалоге печати выбери Thermal_Bridge и Paper Size: 58 mm receipt.</p>
+      <p class="hint">Если браузер показывает поля, проверь, что выключены headers/footers и масштаб стоит 100%.</p>
+    </aside>
+  </main>
+</body>
+</html>

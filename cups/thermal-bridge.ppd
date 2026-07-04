@@ -1,0 +1,47 @@
+*PPD-Adobe: "4.3"
+*FormatVersion: "4.3"
+*FileVersion: "0.1"
+*LanguageVersion: English
+*LanguageEncoding: ISOLatin1
+*PCFileName: "THBRIDGE.PPD"
+*Manufacturer: "Thermal Bridge"
+*Product: "(Thermal Bridge ESC/POS)"
+*ModelName: "Thermal Bridge ESC/POS"
+*NickName: "Thermal Bridge ESC/POS"
+*ShortNickName: "Thermal Bridge"
+*PSVersion: "(3010.000) 0"
+*LanguageLevel: "3"
+*ColorDevice: False
+*DefaultColorSpace: Gray
+*FileSystem: False
+*Throughput: "1"
+*LandscapeOrientation: Plus90
+*TTRasterizer: Type42
+*cupsVersion: 2.4
+*cupsManualCopies: True
+*cupsFilter2: "application/pdf application/pdf 0 -"
+
+*OpenUI *PageSize/Page Size: PickOne
+*DefaultPageSize: Receipt58
+*PageSize Receipt58/58 mm receipt: "<</PageSize[164 1000]/ImagingBBox null>>setpagedevice"
+*PageSize Receipt80/80 mm receipt: "<</PageSize[226 1000]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageSize
+
+*OpenUI *PageRegion/Page Region: PickOne
+*DefaultPageRegion: Receipt58
+*PageRegion Receipt58/58 mm receipt: "<</PageSize[164 1000]/ImagingBBox null>>setpagedevice"
+*PageRegion Receipt80/80 mm receipt: "<</PageSize[226 1000]/ImagingBBox null>>setpagedevice"
+*CloseUI: *PageRegion
+
+*DefaultImageableArea: Receipt58
+*ImageableArea Receipt58/58 mm receipt: "0 0 164 1000"
+*ImageableArea Receipt80/80 mm receipt: "0 0 226 1000"
+
+*DefaultPaperDimension: Receipt58
+*PaperDimension Receipt58/58 mm receipt: "164 1000"
+*PaperDimension Receipt80/80 mm receipt: "226 1000"
+
+*DefaultResolution: 203dpi
+*OpenUI *Resolution/Resolution: PickOne
+*Resolution 203dpi/203 dpi: "<</HWResolution[203 203]>>setpagedevice"
+*CloseUI: *Resolution

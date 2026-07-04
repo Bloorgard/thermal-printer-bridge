@@ -1,0 +1,19 @@
+#!/bin/bash
+if [ "$#" -eq 0 ]; then
+  echo 'network thermal-bridge "Unknown" "Thermal Bridge" "Thermal Printer Bridge"'
+  exit 0
+fi
+
+URI="${DEVICE_URI:-$1}"
+URL="http://127.0.0.1:3034/jobs?ext=pdf"
+FILE="${6:-}"
+
+if [[ "$URI" == *\?* ]]; then
+  URL="$URL&${URI#*\?}"
+fi
+
+if [ -n "$FILE" ] && [ -r "$FILE" ]; then
+  exec /usr/bin/curl --fail --silent --show-error --max-time "${THERMAL_BRIDGE_CURL_TIMEOUT:-180}" --request POST --data-binary @"$FILE" "$URL"
+fi
+
+exec /usr/bin/curl --fail --silent --show-error --max-time "${THERMAL_BRIDGE_CURL_TIMEOUT:-180}" --request POST --data-binary @- "$URL"
