@@ -1,83 +1,56 @@
 # Thermal Printer Bridge
 
-MVP-бридж для печати из системного диалога macOS/CUPS на ESC/POS термопринтер.
+Печать на дешёвый BLE-термопринтер (Mifa/catprinter и совместимые ESC/POS)
+из любого приложения macOS через обычный диалог печати (Cmd+P).
 
-Схема:
+## Установка (одна команда)
 
-```text
-Любое приложение
-  -> Print
-  -> CUPS virtual printer
-  -> cups/backend/thermal-bridge
-  -> local Node bridge
-  -> PDF/PNG/JPEG -> monochrome ESC/POS raster
-  -> Bluetooth serial / USB serial
-  -> thermal printer
+```bash
+curl -fsSL https://raw.githubusercontent.com/PLACEHOLDER_USER/thermal-printer-bridge/main/install.sh | bash
 ```
 
-## Что уже есть
+Скрипт спросит пароль администратора один раз (для установки системного
+принтера) и в конце откроет страницу настроек. Дальше:
 
-- локальный HTTP bridge-сервис;
-- CUPS backend-скрипт;
-- конвертация PDF/PNG/JPEG в ESC/POS raster;
-- отправка в serial-порт через `serialport`;
-- debug-режим, который пишет ESC/POS bytes в файл вместо принтера.
+1. Включите принтер.
+2. На странице настроек нажмите «Найти принтер» и выберите свой.
+3. Нажмите «Пробная печать».
 
-## Ограничения MVP
+Готово: в любом приложении Cmd+P → принтер **Thermal_Bridge** →
+Paper Size «58 mm receipt».
 
-- рассчитано на macOS/CUPS;
-- PDF рендерится через системный `sips`, поэтому сложные многостраничные PDF пока лучше проверять отдельно;
-- BLE GATT-принтеры не поддержаны напрямую, нужен serial-like порт `/dev/tty.*` или USB serial;
-- ширина печати задаётся в пикселях: часто `384`, `576` или `832`.
+## Настройки
 
-## Установка зависимостей
+`http://127.0.0.1:3034` — ширина ленты, яркость, скорость, обрезка полей,
+дизеринг. Настройки хранятся в `~/.thermal-bridge/config.json` и применяются
+сразу, без перезапуска.
+
+## Ограничения печати текста
+
+Приложения с жёсткими полями документа (например, TextEdit) на узкой ленте
+оставляют тексту колонку в несколько миллиметров — переносы строк делает само
+приложение, бридж не может это исправить. Что работает хорошо:
+
+- страница-чек `http://127.0.0.1:3034/test` — набрали текст, Cmd+P, полей нет;
+- браузер (в диалоге печати поля → «Нет»);
+- Pages и другие приложения с настраиваемыми полями;
+- картинки и PDF без полей.
+
+## Обновление и удаление
+
+Обновление — повторно выполнить команду установки.
+Удаление: `bash ~/.thermal-bridge/app/uninstall.sh`.
+
+## Для разработки
 
 ```bash
 npm install
+THERMAL_BRIDGE_OUTPUT=/tmp/job.escpos npm start   # debug без принтера
+npm test
 ```
 
-## Локальный запуск
+Локальная установка без GitHub: `./install.sh --local`.
 
-Для debug без реального принтера:
-
-```bash
-THERMAL_BRIDGE_OUTPUT=/tmp/thermal-job.escpos npm start
-```
-
-Bridge по умолчанию слушает `127.0.0.1:3034`.
-
-Для реального serial-порта:
-
-```bash
-THERMAL_BRIDGE_DEVICE=/dev/tty.YOUR_PRINTER THERMAL_BRIDGE_WIDTH=384 npm start
-```
-
-Список портов:
-
-```bash
-ls /dev/tty.*
-```
-
-## Проверка конвертации
-
-```bash
-npm run test:convert -- ./sample.pdf /tmp/sample.escpos 384
-```
-
-## Установка CUPS backend
-
-Скрипт требует `sudo`, потому что CUPS backend кладётся в системную папку:
-
-```bash
-sudo ./scripts/install-macos-cups.sh
-```
-
-После этого в macOS можно добавить принтер:
-
-```bash
-sudo ./scripts/add-macos-printer.sh
-```
-
-Для MVP удобнее сначала держать `npm start` открытым в отдельном терминале.
-
-macOS больше не поддерживает raw queues, поэтому команда с `-m raw` не используется.
+Архитектура: приложение → CUPS backend → локальный HTTP-бридж (127.0.0.1:3034)
+→ рендер PDF/PNG → монохромный растр (дизеринг Аткинсона) → BLE (протокол
+Mifa) или serial ESC/POS. Дизайн: `docs/superpowers/specs/`.
