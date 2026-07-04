@@ -13,12 +13,17 @@ const base = `http://127.0.0.1:${port}`;
 let child;
 
 test.before(async () => {
+  const stub = path.join(dir, "ble-stub.sh");
+  fs.writeFileSync(stub, `#!/bin/sh\necho '{"name":"Mifa_A20","id":"AAAA-BBBB","rssi":-55}'\necho '{"name":"Other","id":"CCCC-DDDD","rssi":-80}'\n`);
+  fs.chmodSync(stub, 0o755);
+
   child = spawn(process.execPath, [fileURLToPath(new URL("../src/server.js", import.meta.url))], {
     env: {
       ...process.env,
       THERMAL_BRIDGE_PORT: String(port),
       THERMAL_BRIDGE_CONFIG_DIR: dir,
-      THERMAL_BRIDGE_LOG: path.join(dir, "server.log")
+      THERMAL_BRIDGE_LOG: path.join(dir, "server.log"),
+      THERMAL_BRIDGE_BLE_HELPER: stub
     },
     stdio: "ignore"
   });
@@ -58,6 +63,15 @@ test("POST /config persists, invalid input is 400", async () => {
 
   res = await fetch(`${base}/config`, { method: "POST", body: JSON.stringify({ width: 384 }) });
   assert.equal(res.status, 200);
+});
+
+test("POST /scan returns devices from helper", async () => {
+  const res = await fetch(`${base}/scan`, { method: "POST" });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.devices.length, 2);
+  assert.equal(body.devices[0].name, "Mifa_A20");
 });
 
 test("POST /jobs prints and updates lastJob", async () => {

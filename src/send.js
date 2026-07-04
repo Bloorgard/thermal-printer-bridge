@@ -55,7 +55,15 @@ export async function scanBle(options = {}) {
   }
 
   const timeout = String(options.timeout || 8);
-  const result = await spawnFile(helperPath, ["--scan", "--timeout", timeout]);
+  let result;
+  try {
+    result = await spawnFile(helperPath, ["--scan", "--timeout", timeout]);
+  } catch (error) {
+    if (error.message.includes("not powered on")) {
+      throw new Error("Bluetooth выключен. Включи его и попробуй снова.");
+    }
+    throw error;
+  }
   return result.stdout
     .split("\n")
     .map(line => line.trim())
