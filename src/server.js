@@ -8,47 +8,99 @@ import { fileToEscpos } from "./image-to-escpos.js";
 import { fileToRows } from "./image-to-rows.js";
 import { buildMifaJob, PRINT_SPEEDS } from "./mifa-protocol.js";
 import { sendEscpos, sendMifaBle } from "./send.js";
+import { loadConfig, saveConfig } from "./config.js";
 
 const host = process.env.THERMAL_BRIDGE_HOST || "127.0.0.1";
 const port = Number(process.env.THERMAL_BRIDGE_PORT || 3034);
 const logPath = process.env.THERMAL_BRIDGE_LOG || "/tmp/thermal-bridge-server.log";
+const version = JSON.parse(
+  syncFs.readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")
+).version;
 let sendQueue = Promise.resolve();
+let lastJob = null;
+
+const routes = {
+  "GET /": servePage("settings.html"),
+  "GET /test": servePage("test-page.html"),
+  "GET /config": handleGetConfig,
+  "POST /config": handlePostConfig,
+  "GET /status": handleStatus,
+  "POST /jobs": handleJob
+};
 
 const server = http.createServer(async (req, res) => {
-  let inputPath;
+  const pathname = req.url.split("?")[0];
+  const handler = routes[`${req.method} ${pathname}`];
+  if (!handler) {
+    res.writeHead(404);
+    res.end("not found");
+    return;
+  }
+
   try {
-    if (req.method !== "POST" || req.url.split("?")[0] !== "/jobs") {
-      if (req.method === "GET" && req.url.split("?")[0] === "/") {
-        const pagePath = fileURLToPath(new URL("../public/test-page.html", import.meta.url));
-        const page = await fs.readFile(pagePath);
-        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-        res.end(page);
-        return;
-      }
+    await handler(req, res);
+  } catch (error) {
+    log(`error ${error.stack || error.message}`);
+    res.writeHead(500, { "content-type": "application/json" });
+    res.end(JSON.stringify({ ok: false, error: error.message }));
+  }
+});
 
-      res.writeHead(404);
-      res.end("not found");
-      return;
-    }
+server.listen(port, host, () => {
+  console.log(`thermal bridge listening on http://${host}:${port}`);
+});
 
-    const params = new URL(req.url, `http://${host}`).searchParams;
-    const rawExt = params.get("ext") || "pdf";
-    const ext = /^[a-z0-9]{1,8}$/i.test(rawExt) ? rawExt.toLowerCase() : "pdf";
-    inputPath = path.join(os.tmpdir(), `thermal-bridge-job-${tmpSuffix()}.${ext}`);
+function servePage(name) {
+  return async (req, res) => {
+    const page = await fs.readFile(fileURLToPath(new URL(`../public/${name}`, import.meta.url)));
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end(page);
+  };
+}
+
+async function handleGetConfig(req, res) {
+  const { config, warning } = loadConfig();
+  respondJson(res, 200, { config, warning });
+}
+
+async function handlePostConfig(req, res) {
+  const body = await readBody(req);
+  try {
+    const config = saveConfig(JSON.parse(body.toString("utf8")));
+    log(`config saved ${JSON.stringify(config)}`);
+    respondJson(res, 200, { ok: true, config });
+  } catch (error) {
+    respondJson(res, 400, { ok: false, error: error.message });
+  }
+}
+
+async function handleStatus(req, res) {
+  const { warning } = loadConfig();
+  respondJson(res, 200, { version, warning, lastJob });
+}
+
+async function handleJob(req, res) {
+  const { config } = loadConfig();
+  const params = new URL(req.url, `http://${host}`).searchParams;
+  const rawExt = params.get("ext") || "pdf";
+  const ext = /^[a-z0-9]{1,8}$/i.test(rawExt) ? rawExt.toLowerCase() : "pdf";
+  const inputPath = path.join(os.tmpdir(), `thermal-bridge-job-${tmpSuffix()}.${ext}`);
+
+  try {
     log(`request start url=${req.url}`);
     const body = await readBody(req);
     log(`request body bytes=${body.length}`);
     await fs.writeFile(inputPath, body);
 
-    const transport = params.get("transport") || process.env.THERMAL_BRIDGE_TRANSPORT || "escpos";
+    const transport = params.get("transport") || config.transport;
     const convertOptions = {
-      width: params.get("width") || process.env.THERMAL_BRIDGE_WIDTH,
+      width: params.get("width") ?? config.width,
       threshold: params.get("threshold") || process.env.THERMAL_BRIDGE_THRESHOLD,
-      dither: params.get("dither") ?? process.env.THERMAL_BRIDGE_DITHER,
-      feedLines: params.get("feedLines") || process.env.THERMAL_BRIDGE_FEED_LINES,
-      trim: params.get("trim") ?? process.env.THERMAL_BRIDGE_TRIM,
-      trimHorizontal: params.get("trimHorizontal") ?? process.env.THERMAL_BRIDGE_TRIM_HORIZONTAL,
-      trimPadding: params.get("trimPadding") ?? process.env.THERMAL_BRIDGE_TRIM_PADDING
+      dither: boolFlag(params.get("dither"), config.dither),
+      trim: boolFlag(params.get("trim"), config.trim),
+      trimHorizontal: boolFlag(params.get("trimHorizontal"), config.trimHorizontal),
+      trimPadding: params.get("trimPadding") ?? process.env.THERMAL_BRIDGE_TRIM_PADDING,
+      feedLines: params.get("feedLines") ?? process.env.THERMAL_BRIDGE_FEED_LINES
     };
 
     let bytes;
@@ -56,17 +108,18 @@ const server = http.createServer(async (req, res) => {
     if (transport === "ble" || transport === "mifa") {
       log(`convert start input=${inputPath} protocol=mifa`);
       const raster = await fileToRows(inputPath, convertOptions);
-      const profileName = params.get("profile") || process.env.THERMAL_BRIDGE_PRINT_PROFILE || "safe";
+      const profileName = params.get("profile") || config.profile;
       const profile = PRINT_SPEEDS[profileName] || PRINT_SPEEDS.safe;
       bytes = buildMifaJob(raster.rows, {
-        energy: params.get("energy") || process.env.THERMAL_BRIDGE_ENERGY
+        energy: params.get("energy") ?? config.energy,
+        feed: params.get("feed") ?? config.tearOffFeed
       });
       log(`convert done bytes=${bytes.length} rows=${raster.rows.length} profile=${profileName}`);
       log("send start");
       result = await enqueueSend(() => sendMifaBle(bytes, {
         output: params.get("output"),
-        name: params.get("name"),
-        id: params.get("id"),
+        name: params.get("name") || config.printer.name,
+        id: params.get("id") || config.printer.id,
         chunkSize: profile.chunkSize,
         chunkPause: profile.chunkPause,
         rowPause: profile.rowPause,
@@ -85,23 +138,28 @@ const server = http.createServer(async (req, res) => {
       }));
     }
     log(`send done ${JSON.stringify(result)}`);
+    lastJob = { at: new Date().toISOString(), ok: true, transport, bytes: bytes.length };
 
-    res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ ok: true, bytes: bytes.length, result }));
+    respondJson(res, 200, { ok: true, bytes: bytes.length, result });
   } catch (error) {
-    log(`error ${error.stack || error.message}`);
-    res.writeHead(500, { "content-type": "application/json" });
-    res.end(JSON.stringify({ ok: false, error: error.message }));
+    lastJob = { at: new Date().toISOString(), ok: false, error: error.message };
+    throw error;
   } finally {
-    if (inputPath) {
-      await fs.unlink(inputPath).catch(() => {});
-    }
+    await fs.unlink(inputPath).catch(() => {});
   }
-});
+}
 
-server.listen(port, host, () => {
-  console.log(`thermal bridge listening on http://${host}:${port}`);
-});
+function respondJson(res, status, body) {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(body));
+}
+
+function boolFlag(value, fallback) {
+  if (value === null || value === undefined) {
+    return fallback ? "1" : "0";
+  }
+  return value;
+}
 
 function readBody(req) {
   return new Promise((resolve, reject) => {

@@ -11,6 +11,8 @@ export const PRINT_SPEEDS = {
 export function buildMifaJob(rows, options = {}) {
   const parsed = Number(options.energy);
   const energy = clamp(Number.isFinite(parsed) && parsed > 0 ? parsed : 40000, 12000, 0xffff);
+  const feedParsed = Number(options.feed);
+  const feed = clamp(Number.isFinite(feedParsed) ? Math.round(feedParsed) : TEAR_OFF_FEED, 0, 255);
   const packets = [
     cmdGetState(),
     cmdSetQuality(),
@@ -24,7 +26,7 @@ export function buildMifaJob(rows, options = {}) {
   }
 
   packets.push(
-    cmdFeedPaper(TEAR_OFF_FEED),
+    cmdFeedPaper(feed),
     cmdSetPaper(),
     cmdSetPaper(),
     cmdSetPaper(),
