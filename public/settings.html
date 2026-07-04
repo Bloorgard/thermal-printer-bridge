@@ -41,7 +41,7 @@
 
   <section>
     <h2>Статус</h2>
-    <p class="note" id="status">Загрузка…</p>
+    <p class="note" id="status" aria-live="polite">Загрузка…</p>
   </section>
 
   <section>
@@ -49,7 +49,7 @@
     <p class="note">Сейчас: <b id="currentPrinter">—</b></p>
     <button id="scanBtn" type="button">Найти принтер</button>
     <div id="devices"></div>
-    <p class="msg" id="printerMsg"></p>
+    <p class="msg" id="printerMsg" aria-live="polite"></p>
   </section>
 
   <section>
@@ -74,13 +74,13 @@
     <label>Дизеринг (полутона для картинок) <input id="dither" type="checkbox"></label>
     <label>Отступ после печати (строк) <input id="tearOffFeed" type="number" min="0" max="255"></label>
     <button id="saveBtn" type="button">Сохранить</button>
-    <p class="msg" id="saveMsg"></p>
+    <p class="msg" id="saveMsg" aria-live="polite"></p>
   </section>
 
   <section>
     <h2>Проверка</h2>
     <button id="testBtn" type="button" class="secondary">Пробная печать</button>
-    <p class="msg" id="testMsg"></p>
+    <p class="msg" id="testMsg" aria-live="polite"></p>
     <p class="note">Для печати текста из системного диалога: <a href="/test">страница-чек</a>
       (у неё нет полей). Приложения с жёсткими полями (TextEdit) на узкой ленте
       печатают текст узкой колонкой — это их ограничение, не бриджа.</p>
@@ -92,7 +92,7 @@ let config = null;
 
 async function api(url, options) {
   const res = await fetch(url, options);
-  const body = await res.json();
+  const body = await res.json().catch(() => ({}));
   if (!res.ok || body.ok === false) throw new Error(body.error || res.statusText);
   return body;
 }
@@ -159,12 +159,16 @@ el("scanBtn").onclick = async () => {
       pick.type = "button";
       pick.textContent = "Выбрать";
       pick.onclick = async () => {
-        await api("/config", {
-          method: "POST",
-          body: JSON.stringify({ printer: { name: device.name, id: device.id } })
-        });
-        show("printerMsg", `Выбран ${device.name}`, true);
-        load();
+        try {
+          await api("/config", {
+            method: "POST",
+            body: JSON.stringify({ printer: { name: device.name, id: device.id } })
+          });
+          show("printerMsg", `Выбран ${device.name}`, true);
+          load();
+        } catch (error) {
+          show("printerMsg", error.message, false);
+        }
       };
       row.append(label, pick);
       el("devices").append(row);
