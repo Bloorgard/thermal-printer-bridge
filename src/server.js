@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { fileToEscpos } from "./image-to-escpos.js";
 import { fileToRows } from "./image-to-rows.js";
 import { buildMifaJob, PRINT_SPEEDS } from "./mifa-protocol.js";
-import { sendEscpos, sendMifaBle } from "./send.js";
+import { sendEscpos, sendMifaBle, scanBle } from "./send.js";
 import { loadConfig, saveConfig } from "./config.js";
 
 const host = process.env.THERMAL_BRIDGE_HOST || "127.0.0.1";
@@ -25,7 +25,8 @@ const routes = {
   "GET /config": handleGetConfig,
   "POST /config": handlePostConfig,
   "GET /status": handleStatus,
-  "POST /jobs": handleJob
+  "POST /jobs": handleJob,
+  "POST /scan": handleScan
 };
 
 const server = http.createServer(async (req, res) => {
@@ -147,6 +148,12 @@ async function handleJob(req, res) {
   } finally {
     await fs.unlink(inputPath).catch(() => {});
   }
+}
+
+async function handleScan(req, res) {
+  const params = new URL(req.url, `http://${host}`).searchParams;
+  const devices = await enqueueSend(() => scanBle({ timeout: params.get("timeout") }));
+  respondJson(res, 200, { ok: true, devices });
 }
 
 function respondJson(res, status, body) {

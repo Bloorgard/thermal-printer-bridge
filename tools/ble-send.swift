@@ -15,9 +15,15 @@ let batchPauseMs = Int(value(after: "--batch-pause") ?? "420") ?? 420
 let timeoutSeconds = Double(value(after: "--timeout") ?? "45") ?? 45
 let verbose = args.contains("--verbose")
 let forceWriteResponse = args.contains("--write-response")
+let scanMode = args.contains("--scan")
 
-guard !filePath.isEmpty, let payload = try? Data(contentsOf: URL(fileURLWithPath: filePath)) else {
-  fail("usage: swift tools/ble-send.swift --file /tmp/job.bin [--name Mifa_A20]")
+let payload: Data
+if scanMode {
+  payload = Data()
+} else if !filePath.isEmpty, let data = try? Data(contentsOf: URL(fileURLWithPath: filePath)) {
+  payload = data
+} else {
+  fail("usage: swift tools/ble-send.swift --file /tmp/job.bin [--name Mifa_A20] | --scan [--timeout 8]")
 }
 
 final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
@@ -250,7 +256,42 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
   }
 }
 
-let sender = Sender(
+final class Scanner: NSObject, CBCentralManagerDelegate {
+  var central: CBCentralManager!
+  var seen = [UUID: (name: String, rssi: Int)]()
+
+  override init() {
+    super.init()
+    central = CBCentralManager(delegate: self, queue: DispatchQueue.main)
+  }
+
+  func centralManagerDidUpdateState(_ central: CBCentralManager) {
+    guard central.state == .poweredOn else {
+      if central.state != .unknown && central.state != .resetting {
+        fail("Bluetooth is not powered on: \(central.state.rawValue)")
+      }
+      return
+    }
+    central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
+  }
+
+  func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
+    let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? ""
+    guard !name.isEmpty else { return }
+    seen[peripheral.identifier] = (name, RSSI.intValue)
+  }
+
+  func printResults() {
+    for (id, info) in seen {
+      let escaped = info.name
+        .replacingOccurrences(of: "\\", with: "\\\\")
+        .replacingOccurrences(of: "\"", with: "\\\"")
+      print("{\"name\":\"\(escaped)\",\"id\":\"\(id.uuidString)\",\"rssi\":\(info.rssi)}")
+    }
+  }
+}
+
+let sender: Sender? = scanMode ? nil : Sender(
   payload: payload,
   nameFilter: nameFilter,
   idFilter: idFilter,
@@ -261,7 +302,15 @@ let sender = Sender(
   batchRows: batchRows,
   batchPauseMs: batchPauseMs
 )
+let scanner: Scanner? = scanMode ? Scanner() : nil
+_ = sender
+
 DispatchQueue.main.asyncAfter(deadline: .now() + timeoutSeconds) {
+  if let scanner {
+    scanner.central.stopScan()
+    scanner.printResults()
+    exit(0)
+  }
   fail("BLE send timed out")
 }
 RunLoop.main.run()

@@ -41,6 +41,28 @@ export async function sendEscpos(buffer, options = {}) {
   return { mode: "serial", device, baudRate, bytes: buffer.length, chunkSize, chunkDelay };
 }
 
+function bleHelperPath(options = {}) {
+  return options.helper || process.env.THERMAL_BRIDGE_BLE_HELPER
+    || fileURLToPath(new URL("../tools/thermal-bridge-ble-send", import.meta.url));
+}
+
+export async function scanBle(options = {}) {
+  const helperPath = bleHelperPath(options);
+  try {
+    await fs.access(helperPath);
+  } catch {
+    throw new Error("BLE helper is not built. Run: ./scripts/build-ble-helper.sh");
+  }
+
+  const timeout = String(options.timeout || 8);
+  const result = await spawnFile(helperPath, ["--scan", "--timeout", timeout]);
+  return result.stdout
+    .split("\n")
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => JSON.parse(line));
+}
+
 export async function sendMifaBle(buffer, options = {}) {
   const output = options.output || process.env.THERMAL_BRIDGE_OUTPUT;
   if (output) {
@@ -60,7 +82,7 @@ export async function sendMifaBle(buffer, options = {}) {
   const batchPause = String(options.batchPause || process.env.THERMAL_BRIDGE_BLE_BATCH_PAUSE || 420);
   const timeout = String(options.timeout || process.env.THERMAL_BRIDGE_BLE_TIMEOUT || 60);
 
-  const helperPath = options.helper || process.env.THERMAL_BRIDGE_BLE_HELPER || fileURLToPath(new URL("../tools/thermal-bridge-ble-send", import.meta.url));
+  const helperPath = bleHelperPath(options);
   try {
     await fs.access(helperPath);
   } catch {
