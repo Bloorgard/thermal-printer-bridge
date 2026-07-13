@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import { fileToEscpos } from "./image-to-escpos.js";
 import { fileToRows } from "./image-to-rows.js";
 import { buildMifaJob, PRINT_SPEEDS } from "./mifa-protocol.js";
-import { sendEscpos, sendMifaBle, scanBle } from "./send.js";
+import { alignPrintMasterRaster, buildPrintMasterJob } from "./printmaster-protocol.js";
+import { sendEscpos, sendMifaBle, sendPrintMasterBle, scanBle } from "./send.js";
 import { loadConfig, saveConfig } from "./config.js";
 
 const host = process.env.THERMAL_BRIDGE_HOST || "127.0.0.1";
@@ -106,7 +107,36 @@ async function handleJob(req, res) {
 
     let bytes;
     let result;
-    if (transport === "ble" || transport === "mifa") {
+    if (transport === "printmaster") {
+      log(`convert start input=${inputPath} protocol=printmaster`);
+      const labelWidthMm = Number(params.get("labelWidthMm") ?? config.labelWidthMm);
+      const labelHeightMm = Number(params.get("labelHeightMm") ?? config.labelHeightMm);
+      const offsetXmm = Number(params.get("offsetXmm") ?? config.offsetXmm);
+      const offsetYmm = Number(params.get("offsetYmm") ?? config.offsetYmm);
+      const contentWidth = Math.min(384, Math.round(labelWidthMm * 8));
+      const raster = await fileToRows(inputPath, {
+        ...convertOptions,
+        width: contentWidth,
+        trim: "0",
+        trimHorizontal: "0"
+      });
+      const alignedRaster = alignPrintMasterRaster(raster, {
+        heightDots: Math.round(labelHeightMm * 8),
+        offsetXDots: Math.round(offsetXmm * 8),
+        offsetYDots: Math.round(offsetYmm * 8)
+      });
+      bytes = buildPrintMasterJob(alignedRaster, {
+        density: params.get("density") ?? config.density,
+        paperType: params.get("paperType") ?? config.paperType
+      });
+      log(`convert done bytes=${bytes.length} rows=${alignedRaster.rows.length} offset=${offsetXmm},${offsetYmm}mm`);
+      log("send start");
+      result = await enqueueSend(() => sendPrintMasterBle(bytes, {
+        output: params.get("output"),
+        name: params.get("name") || config.printer.name,
+        id: params.get("id") || config.printer.id
+      }));
+    } else if (transport === "ble" || transport === "mifa") {
       log(`convert start input=${inputPath} protocol=mifa`);
       const raster = await fileToRows(inputPath, convertOptions);
       const profileName = params.get("profile") || config.profile;

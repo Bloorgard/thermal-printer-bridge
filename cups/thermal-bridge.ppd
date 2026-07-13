@@ -25,21 +25,33 @@
 *DefaultPageSize: Receipt58
 *PageSize Receipt58/58 mm receipt: "<</PageSize[164 1000]/ImagingBBox null>>setpagedevice"
 *PageSize Receipt80/80 mm receipt: "<</PageSize[226 1000]/ImagingBBox null>>setpagedevice"
+*PageSize Label40x30/40 x 30 mm label: "<</PageSize[113 85]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x30/50 x 30 mm label: "<</PageSize[142 85]/ImagingBBox null>>setpagedevice"
+*PageSize Label50x50/50 x 50 mm label: "<</PageSize[142 142]/ImagingBBox null>>setpagedevice"
 *CloseUI: *PageSize
 
 *OpenUI *PageRegion/Page Region: PickOne
 *DefaultPageRegion: Receipt58
 *PageRegion Receipt58/58 mm receipt: "<</PageSize[164 1000]/ImagingBBox null>>setpagedevice"
 *PageRegion Receipt80/80 mm receipt: "<</PageSize[226 1000]/ImagingBBox null>>setpagedevice"
+*PageRegion Label40x30/40 x 30 mm label: "<</PageSize[113 85]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x30/50 x 30 mm label: "<</PageSize[142 85]/ImagingBBox null>>setpagedevice"
+*PageRegion Label50x50/50 x 50 mm label: "<</PageSize[142 142]/ImagingBBox null>>setpagedevice"
 *CloseUI: *PageRegion
 
 *DefaultImageableArea: Receipt58
 *ImageableArea Receipt58/58 mm receipt: "0 0 164 1000"
 *ImageableArea Receipt80/80 mm receipt: "0 0 226 1000"
+*ImageableArea Label40x30/40 x 30 mm label: "0 0 113 85"
+*ImageableArea Label50x30/50 x 30 mm label: "0 0 142 85"
+*ImageableArea Label50x50/50 x 50 mm label: "0 0 142 142"
 
 *DefaultPaperDimension: Receipt58
 *PaperDimension Receipt58/58 mm receipt: "164 1000"
 *PaperDimension Receipt80/80 mm receipt: "226 1000"
+*PaperDimension Label40x30/40 x 30 mm label: "113 85"
+*PaperDimension Label50x30/50 x 30 mm label: "142 85"
+*PaperDimension Label50x50/50 x 50 mm label: "142 142"
 
 *DefaultResolution: 203dpi
 *OpenUI *Resolution/Resolution: PickOne

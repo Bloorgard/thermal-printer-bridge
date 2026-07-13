@@ -67,5 +67,24 @@ test("saveConfig rejects invalid values", () => {
   assert.throws(() => saveConfig({ energy: 5 }));
   assert.throws(() => saveConfig({ profile: "warp" }));
   assert.throws(() => saveConfig({ transport: "carrier-pigeon" }));
+  assert.throws(() => saveConfig({ density: 16 }));
+  assert.throws(() => saveConfig({ paperType: "receipt" }));
+  assert.throws(() => saveConfig({ labelWidthMm: 60 }));
+  assert.throws(() => saveConfig({ labelHeightMm: 5 }));
+  assert.throws(() => saveConfig({ offsetXmm: 11 }));
+  assert.throws(() => saveConfig({ offsetYmm: -11 }));
   assert.throws(() => saveConfig({ tearOffFeed: 999 }));
+});
+
+test("supports Print Master settings", () => {
+  fs.rmSync(configFile, { force: true });
+  saveConfig({ transport: "printmaster", density: 5, paperType: "gap", labelWidthMm: 40, labelHeightMm: 30, offsetXmm: -0.4, offsetYmm: 0.3 });
+  const { config } = loadConfig();
+  assert.equal(config.transport, "printmaster");
+  assert.equal(config.density, 5);
+  assert.equal(config.paperType, "gap");
+  assert.equal(config.labelWidthMm, 40);
+  assert.equal(config.labelHeightMm, 30);
+  assert.equal(config.offsetXmm, -0.375);
+  assert.equal(config.offsetYmm, 0.25);
 });

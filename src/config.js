@@ -8,6 +8,12 @@ export const DEFAULTS = Object.freeze({
   printer: Object.freeze({ name: "Mifa_A20", id: "" }),
   width: 384,
   energy: 40000,
+  density: 3,
+  paperType: "gap",
+  labelWidthMm: 50,
+  labelHeightMm: 30,
+  offsetXmm: 0,
+  offsetYmm: 0,
   profile: "safe",
   trim: true,
   trimHorizontal: true,
@@ -63,6 +69,8 @@ function applyEnv(config) {
   if (env.THERMAL_BRIDGE_BLE_ID) config.printer.id = env.THERMAL_BRIDGE_BLE_ID;
   if (env.THERMAL_BRIDGE_WIDTH) config.width = Number(env.THERMAL_BRIDGE_WIDTH);
   if (env.THERMAL_BRIDGE_ENERGY) config.energy = Number(env.THERMAL_BRIDGE_ENERGY);
+  if (env.THERMAL_BRIDGE_OFFSET_X_MM) config.offsetXmm = Number(env.THERMAL_BRIDGE_OFFSET_X_MM);
+  if (env.THERMAL_BRIDGE_OFFSET_Y_MM) config.offsetYmm = Number(env.THERMAL_BRIDGE_OFFSET_Y_MM);
   if (env.THERMAL_BRIDGE_PRINT_PROFILE) config.profile = env.THERMAL_BRIDGE_PRINT_PROFILE;
   if (env.THERMAL_BRIDGE_TRIM !== undefined) config.trim = env.THERMAL_BRIDGE_TRIM !== "0";
   if (env.THERMAL_BRIDGE_TRIM_HORIZONTAL !== undefined) config.trimHorizontal = env.THERMAL_BRIDGE_TRIM_HORIZONTAL !== "0";
@@ -78,8 +86,8 @@ function validate(input) {
   const out = {};
 
   if (input.transport !== undefined) {
-    if (!["ble", "mifa", "escpos"].includes(input.transport)) {
-      throw new Error("transport must be ble, mifa or escpos");
+    if (!["ble", "mifa", "printmaster", "escpos"].includes(input.transport)) {
+      throw new Error("transport must be ble, mifa, printmaster or escpos");
     }
     out.transport = input.transport;
   }
@@ -106,6 +114,46 @@ function validate(input) {
       throw new Error("energy must be between 12000 and 65535");
     }
     out.energy = Math.round(energy);
+  }
+
+  if (input.density !== undefined) {
+    const density = Number(input.density);
+    if (!Number.isInteger(density) || density < 1 || density > 15) {
+      throw new Error("density must be between 1 and 15");
+    }
+    out.density = density;
+  }
+
+  if (input.paperType !== undefined) {
+    if (!["continuous", "gap", "mark"].includes(input.paperType)) {
+      throw new Error("paperType must be continuous, gap or mark");
+    }
+    out.paperType = input.paperType;
+  }
+
+  if (input.labelWidthMm !== undefined) {
+    const width = Number(input.labelWidthMm);
+    if (!Number.isFinite(width) || width < 15 || width > 57) {
+      throw new Error("labelWidthMm must be between 15 and 57");
+    }
+    out.labelWidthMm = width;
+  }
+
+  if (input.labelHeightMm !== undefined) {
+    const height = Number(input.labelHeightMm);
+    if (!Number.isFinite(height) || height < 10 || height > 200) {
+      throw new Error("labelHeightMm must be between 10 and 200");
+    }
+    out.labelHeightMm = height;
+  }
+
+  for (const key of ["offsetXmm", "offsetYmm"]) {
+    if (input[key] === undefined) continue;
+    const offset = Number(input[key]);
+    if (!Number.isFinite(offset) || offset < -10 || offset > 10) {
+      throw new Error(`${key} must be between -10 and 10`);
+    }
+    out[key] = Math.round(offset * 8) / 8;
   }
 
   if (input.profile !== undefined) {

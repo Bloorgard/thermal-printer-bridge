@@ -5,63 +5,202 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Thermal Bridge — настройки</title>
   <style>
+    :root {
+      --ink: #18211d;
+      --muted: #65716b;
+      --paper: #fffdf8;
+      --canvas: #e7ebe5;
+      --line: #cbd2ca;
+      --accent: #18a66a;
+      --accent-soft: #dff5e9;
+      --danger: #b42318;
+    }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
-      margin: 0; padding: 32px 16px; background: #eef1f4; color: #111;
-      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 36px 18px 64px;
+      background:
+        linear-gradient(rgba(24, 33, 29, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24, 33, 29, .035) 1px, transparent 1px),
+        var(--canvas);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: "Avenir Next", Avenir, "Helvetica Neue", sans-serif;
     }
-    main { max-width: 560px; margin: 0 auto; display: grid; gap: 16px; }
+    main { max-width: 680px; margin: 0 auto; display: grid; gap: 14px; }
+    .hero {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      padding: 6px 4px 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .mark {
+      width: 48px; height: 48px; display: grid; place-items: center;
+      border: 2px solid var(--ink); border-radius: 13px; background: var(--paper);
+      font: 800 15px/1 "SFMono-Regular", Consolas, monospace; letter-spacing: -.08em;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: -.035em; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .service-pill {
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      padding: 8px 11px; border: 1px solid #aed9c2; border-radius: 999px;
+      background: var(--accent-soft); color: #087646; font-size: 12px; font-weight: 700;
+    }
+    .service-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
     section {
-      background: #fff; border: 1px solid #d4d9de; border-radius: 8px;
-      padding: 18px; display: grid; gap: 12px;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+      padding: 22px; display: grid; gap: 16px; box-shadow: 0 8px 24px rgba(24, 33, 29, .045);
     }
-    h1 { margin: 0; font-size: 22px; }
-    h2 { margin: 0; font-size: 15px; }
-    label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
-    select, input[type="number"] { font: inherit; padding: 4px 8px; }
-    input[type="range"] { width: 220px; }
+    .section-head { display: flex; align-items: baseline; gap: 10px; }
+    .step { color: var(--accent); font: 700 11px/1 "SFMono-Regular", Consolas, monospace; }
+    h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+    .current-card, .media-card, .print-help {
+      border: 1px solid var(--line); border-radius: 13px; padding: 14px 15px; background: #f5f6f1;
+    }
+    .current-card { display: flex; align-items: center; gap: 12px; }
+    .device-dot { width: 11px; height: 11px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .eyebrow { display: block; margin-bottom: 2px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    #currentPrinter { display: block; font-size: 16px; }
+    #currentMeta { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 260px); align-items: center; gap: 18px; font-size: 14px; }
+    .field-copy small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .p50-fields { display: grid; gap: 12px; }
+    select, input[type="number"] {
+      width: 100%; min-height: 42px; border: 1px solid #adb7b0; border-radius: 9px;
+      background: #fff; color: var(--ink); font: inherit; padding: 8px 11px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
     button {
-      height: 38px; border: 0; border-radius: 6px; background: #111; color: #fff;
-      font: inherit; cursor: pointer; padding: 0 16px;
+      min-height: 44px; border: 1px solid var(--ink); border-radius: 10px;
+      background: var(--ink); color: #fff; font: 700 14px/1 inherit; cursor: pointer; padding: 0 16px;
+      transition: transform .14s ease, box-shadow .14s ease, background .14s ease;
     }
-    button.secondary { background: #e4e8ec; color: #111; }
-    button:disabled { opacity: .5; cursor: default; }
-    #devices { display: grid; gap: 6px; }
-    #devices button { height: 32px; }
-    .device { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
-    .note { margin: 0; color: #59616a; font-size: 13px; line-height: 1.4; }
-    .msg { font-size: 13px; min-height: 18px; }
-    .msg.ok { color: #1a7f37; }
-    .msg.err { color: #b42318; }
+    button:hover { transform: translateY(-1px); box-shadow: 0 4px 0 rgba(24, 33, 29, .18); }
+    button.secondary { background: transparent; color: var(--ink); }
+    button.compact { min-height: 32px; padding: 0 10px; background: transparent; color: var(--ink); font-size: 11px; }
+    button:disabled { opacity: .5; cursor: default; transform: none; box-shadow: none; }
+    #devices { display: grid; gap: 8px; }
+    .device {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
+      padding: 10px 11px 10px 14px; border: 1px solid var(--line); border-radius: 11px; background: #fff;
+    }
+    .device-name { min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .device-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; font-weight: 500; }
+    .device button { min-height: 34px; border-color: var(--line); background: #edf0eb; color: var(--ink); font-size: 12px; }
+    .device.selected { border-color: #7bc49d; background: var(--accent-soft); }
+    details { border-top: 1px dashed var(--line); padding-top: 10px; }
+    summary { color: var(--muted); cursor: pointer; font-size: 12px; }
+    #otherDevices { display: grid; gap: 8px; padding-top: 10px; }
+    .media-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .media-size { font: 800 25px/1 "SFMono-Regular", Consolas, monospace; letter-spacing: -.06em; }
+    .media-card p, .print-help p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .print-help { border-color: #b9d7c6; background: #edf8f2; }
+    .print-help strong { font-size: 13px; }
+    .axis-input { display: grid; gap: 5px; color: var(--muted); font: 700 10px/1.2 "SFMono-Regular", Consolas, monospace; }
+    .sensor-note {
+      display: grid; grid-template-columns: 54px 1fr; align-items: center; gap: 14px;
+      padding: 13px 15px; border: 1px solid #d4c99e; border-radius: 13px; background: #fff9df;
+    }
+    .sensor-value {
+      display: grid; place-items: center; min-height: 42px; border: 1px dashed #a89758; border-radius: 8px;
+      color: #6f5d19; font: 800 12px/1 "SFMono-Regular", Consolas, monospace;
+    }
+    .sensor-note strong { display: block; font-size: 13px; }
+    .sensor-note p { margin: 3px 0 0; color: #766b43; font-size: 11px; line-height: 1.45; }
+    .calibration-preview {
+      display: grid; grid-template-columns: minmax(200px, 320px) 1fr; align-items: center; gap: 18px;
+      padding: 15px; border: 1px dashed #98a49d; border-radius: 13px; background: #eef1eb;
+    }
+    #calibrationCanvas {
+      display: block; width: 100%; height: auto; max-height: 240px; border-radius: 4px;
+      background: #fff; box-shadow: 0 5px 14px rgba(24, 33, 29, .12); image-rendering: pixelated;
+    }
+    .calibration-preview strong { display: block; margin-bottom: 5px; font-size: 13px; }
+    .calibration-preview p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .preview-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+    #offsetSummary { color: #087646; font: 700 10px/1.2 "SFMono-Regular", Consolas, monospace; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 18px; font-size: 14px; }
+    .note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .note a { color: #087646; }
+    .msg { margin: 0; font-size: 12px; min-height: 18px; }
+    .msg.ok { color: #087646; }
+    .msg.err { color: var(--danger); }
+    @media (max-width: 620px) {
+      body { padding: 20px 12px 42px; }
+      .hero { align-items: flex-start; }
+      .service-pill { display: none; }
+      section { padding: 18px; border-radius: 14px; }
+      .field, .field-row { grid-template-columns: 1fr; gap: 8px; }
+      .media-card { align-items: flex-start; flex-direction: column; }
+      .calibration-preview { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
 <main>
-  <h1>Thermal Bridge</h1>
+  <header class="hero">
+    <div class="brand">
+      <div class="mark">TB</div>
+      <div>
+        <h1>Thermal Bridge</h1>
+        <p class="subtitle">macOS → термопринтер без фирменного приложения</p>
+      </div>
+    </div>
+    <span class="service-pill">Сервис работает</span>
+  </header>
 
   <section>
-    <h2>Статус</h2>
+    <div class="section-head"><span class="step">00</span><h2>Статус</h2></div>
     <p class="note" id="status" aria-live="polite">Загрузка…</p>
   </section>
 
   <section>
-    <h2>Принтер</h2>
-    <p class="note">Сейчас: <b id="currentPrinter">—</b></p>
-    <button id="scanBtn" type="button">Найти принтер</button>
+    <div class="section-head"><span class="step">01</span><h2>Устройство</h2></div>
+    <div class="current-card">
+      <span class="device-dot"></span>
+      <div>
+        <span class="eyebrow">Выбранный принтер</span>
+        <strong id="currentPrinter">—</strong>
+        <span id="currentMeta">—</span>
+      </div>
+    </div>
+    <label class="field"><span class="field-copy">Тип принтера<small>Фильтрует список совместимых BLE-устройств</small></span>
+      <select id="transport">
+        <option value="mifa">Mifa / Cat printer</option>
+        <option value="printmaster">Marklife P50 / P50S</option>
+        <option value="escpos">Serial ESC/POS</option>
+      </select>
+    </label>
+    <button id="scanBtn" type="button">Найти совместимый принтер</button>
     <div id="devices"></div>
+    <details id="otherDevicesWrap" hidden>
+      <summary id="otherDevicesSummary">Другие BLE-устройства</summary>
+      <div id="otherDevices"></div>
+    </details>
     <p class="msg" id="printerMsg" aria-live="polite"></p>
   </section>
 
   <section>
-    <h2>Печать</h2>
-    <label>Ширина ленты
+    <div class="section-head"><span class="step">02</span><h2>Носитель и печать</h2></div>
+    <div class="media-card p50Option">
+      <div>
+        <span class="eyebrow">Установленная этикетка</span>
+        <strong class="media-size"><span id="mediaWidth">40</span> × <span id="mediaHeight">30</span> мм</strong>
+        <p>Головка P50S — 384 точки. Это технический параметр, не ширина ленты.</p>
+      </div>
+      <span class="service-pill">С зазором</span>
+    </div>
+    <label class="field headWidthOption"><span>Ширина чековой ленты</span>
       <select id="width">
         <option value="384">58 мм (384 точки)</option>
         <option value="576">80 мм (576 точек)</option>
       </select>
     </label>
-    <label>Яркость <input id="energy" type="range" min="12000" max="65535" step="500"></label>
-    <label>Скорость
+    <label class="field mifaOption"><span>Яркость</span><input id="energy" type="range" min="12000" max="65535" step="500"></label>
+    <label class="field mifaOption"><span>Скорость</span>
       <select id="profile">
         <option value="short">очень быстро (короткие чеки)</option>
         <option value="fast">быстро</option>
@@ -70,17 +209,62 @@
         <option value="slow">медленно</option>
       </select>
     </label>
-    <label>Обрезать белые поля по бокам <input id="trimHorizontal" type="checkbox"></label>
-    <label>Дизеринг (полутона для картинок) <input id="dither" type="checkbox"></label>
-    <label>Отступ после печати (строк) <input id="tearOffFeed" type="number" min="0" max="255"></label>
+    <div class="p50Option p50-fields">
+    <label class="field"><span class="field-copy">Размер этикетки<small>Физический размер установленного рулона</small></span>
+      <span class="field-row">
+        <input id="labelWidthMm" type="number" min="15" max="57" step="1" aria-label="Ширина этикетки в миллиметрах">
+        <input id="labelHeightMm" type="number" min="10" max="200" step="1" aria-label="Высота этикетки в миллиметрах">
+      </span>
+    </label>
+    <div class="field">
+      <span class="field-copy">Коррекция позиции<small>Плюс двигает вправо и вниз. Шаг равен одной точке принтера — 0,125 мм.</small></span>
+      <span class="field-row">
+        <label class="axis-input">X → мм<input id="offsetXmm" type="number" min="-10" max="10" step="0.125" aria-label="Горизонтальный сдвиг вправо в миллиметрах"></label>
+        <label class="axis-input">Y ↓ мм<input id="offsetYmm" type="number" min="-10" max="10" step="0.125" aria-label="Вертикальный сдвиг вниз в миллиметрах"></label>
+      </span>
+    </div>
+    <label class="field"><span>Плотность</span>
+      <input id="density" type="number" min="1" max="15" step="1">
+    </label>
+    <div class="sensor-note p50Option">
+      <span class="sensor-value">GAP<br>3 мм</span>
+      <div>
+        <strong>Зазор считывает датчик принтера</strong>
+        <p>После открытия крышки дважды быстро нажмите кнопку питания. Принтер протянет одну этикетку и заново найдёт её край.</p>
+      </div>
+    </div>
+    </div>
+    <label class="field p50Option"><span>Тип этикеток</span>
+      <select id="paperType">
+        <option value="gap">с зазором</option>
+        <option value="continuous">непрерывная лента</option>
+        <option value="mark">с чёрной меткой</option>
+      </select>
+    </label>
+    <label class="toggle mifaOption">Обрезать белые поля по бокам <input id="trimHorizontal" type="checkbox"></label>
+    <label class="toggle">Дизеринг для фотографий <input id="dither" type="checkbox"></label>
+    <label class="field mifaOption"><span>Отступ после печати</span><input id="tearOffFeed" type="number" min="0" max="255"></label>
+    <div class="print-help p50Option">
+      <strong>Glyphs уже использует 40×30 мм, но скрывает выбор бумаги.</strong>
+      <p>В Cmd+P выберите <b>Landscape</b>: это ориентация 40 мм по ширине и 30 мм по высоте. Portrait разворачивает этикетку в 30×40.</p>
+    </div>
     <button id="saveBtn" type="button">Сохранить</button>
     <p class="msg" id="saveMsg" aria-live="polite"></p>
   </section>
 
   <section>
-    <h2>Проверка</h2>
-    <button id="testBtn" type="button" class="secondary">Пробная печать</button>
+    <div class="section-head"><span class="step">03</span><h2>Проверка</h2></div>
+    <div class="calibration-preview">
+      <canvas id="calibrationCanvas" width="320" height="240" aria-label="Предпросмотр калибровочной этикетки"></canvas>
+      <div>
+        <strong>Контроль позиционирования</strong>
+        <p>Внешняя рамка проверяет границы печати, пунктир показывает безопасную область, а пять мишеней — сдвиг и масштаб.</p>
+        <div class="preview-actions"><span id="offsetSummary">X 0 мм · Y 0 мм</span><button id="resetOffsets" type="button" class="compact">Сбросить</button></div>
+      </div>
+    </div>
+    <button id="testBtn" type="button" class="secondary">Напечатать калибровочную этикетку</button>
     <p class="msg" id="testMsg" aria-live="polite"></p>
+    <p class="note">Рамка и четыре угловых крестика должны печататься целиком и на одинаковом расстоянии от краёв. Центральная мишень помогает заметить неверный масштаб или ориентацию.</p>
     <p class="note">Для печати текста из системного диалога: <a href="/test">страница-чек</a>
       (у неё нет полей). Приложения с жёсткими полями (TextEdit) на узкой ленте
       печатают текст узкой колонкой — это их ограничение, не бриджа.</p>
@@ -102,16 +286,45 @@ function show(id, text, ok) {
   el(id).className = `msg ${ok ? "ok" : "err"}`;
 }
 
+function updateProtocolOptions() {
+  const transport = el("transport").value;
+  for (const node of document.querySelectorAll(".mifaOption")) node.hidden = transport !== "mifa" && transport !== "ble";
+  for (const node of document.querySelectorAll(".p50Option")) node.hidden = transport !== "printmaster";
+  for (const node of document.querySelectorAll(".headWidthOption")) node.hidden = transport === "printmaster";
+  el("scanBtn").hidden = transport === "escpos";
+  if (transport === "printmaster") {
+    el("width").value = "384";
+  }
+  updateMediaSummary();
+}
+
+function updateMediaSummary() {
+  el("mediaWidth").textContent = el("labelWidthMm").value || "—";
+  el("mediaHeight").textContent = el("labelHeightMm").value || "—";
+  renderCalibrationPreview();
+}
+
 async function load() {
   const [conf, status] = await Promise.all([api("/config"), api("/status")]);
   config = conf.config;
+  el("transport").value = config.transport === "ble" ? "mifa" : config.transport;
   el("width").value = String(config.width);
   el("energy").value = config.energy;
   el("profile").value = config.profile;
+  el("density").value = String(config.density);
+  el("paperType").value = config.paperType;
+  el("labelWidthMm").value = config.labelWidthMm;
+  el("labelHeightMm").value = config.labelHeightMm;
+  el("offsetXmm").value = config.offsetXmm;
+  el("offsetYmm").value = config.offsetYmm;
   el("trimHorizontal").checked = config.trimHorizontal;
   el("dither").checked = config.dither;
   el("tearOffFeed").value = config.tearOffFeed;
   el("currentPrinter").textContent = config.printer.name || config.printer.id || "не выбран";
+  el("currentMeta").textContent = config.transport === "printmaster"
+    ? `Marklife / Print Master · ${config.labelWidthMm} × ${config.labelHeightMm} мм`
+    : config.transport === "escpos" ? "Serial ESC/POS" : "Mifa BLE";
+  updateProtocolOptions();
   const jobText = status.lastJob
     ? `последнее задание: ${status.lastJob.ok ? "ок" : `ошибка — ${status.lastJob.error}`} (${status.lastJob.at})`
     : "заданий ещё не было";
@@ -124,8 +337,15 @@ el("saveBtn").onclick = async () => {
     await api("/config", {
       method: "POST",
       body: JSON.stringify({
+        transport: el("transport").value,
         width: Number(el("width").value),
         energy: Number(el("energy").value),
+        density: Number(el("density").value),
+        paperType: el("paperType").value,
+        labelWidthMm: Number(el("labelWidthMm").value),
+        labelHeightMm: Number(el("labelHeightMm").value),
+        offsetXmm: Number(el("offsetXmm").value),
+        offsetYmm: Number(el("offsetYmm").value),
         profile: el("profile").value,
         trimHorizontal: el("trimHorizontal").checked,
         dither: el("dither").checked,
@@ -143,36 +363,22 @@ el("scanBtn").onclick = async () => {
   el("scanBtn").disabled = true;
   show("printerMsg", "Ищу принтеры (~8 секунд)…", true);
   el("devices").replaceChildren();
+  el("otherDevices").replaceChildren();
+  el("otherDevicesWrap").hidden = true;
   try {
     const { devices } = await api("/scan", { method: "POST" });
     if (!devices.length) {
       show("printerMsg", "Ничего не найдено. Принтер включён?", false);
       return;
     }
-    show("printerMsg", "", true);
-    for (const device of devices.sort((a, b) => b.rssi - a.rssi)) {
-      const row = document.createElement("div");
-      row.className = "device";
-      const label = document.createElement("span");
-      label.textContent = `${device.name} (сигнал ${device.rssi})`;
-      const pick = document.createElement("button");
-      pick.type = "button";
-      pick.textContent = "Выбрать";
-      pick.onclick = async () => {
-        try {
-          await api("/config", {
-            method: "POST",
-            body: JSON.stringify({ printer: { name: device.name, id: device.id } })
-          });
-          show("printerMsg", `Выбран ${device.name}`, true);
-          load();
-        } catch (error) {
-          show("printerMsg", error.message, false);
-        }
-      };
-      row.append(label, pick);
-      el("devices").append(row);
-    }
+    const sorted = devices.sort((a, b) => b.rssi - a.rssi);
+    const compatible = sorted.filter(device => matchesProtocol(device.name, el("transport").value));
+    const other = sorted.filter(device => !compatible.includes(device));
+    show("printerMsg", compatible.length ? `Найдено совместимых устройств: ${compatible.length}` : "Совместимых устройств не найдено", compatible.length > 0);
+    for (const device of compatible) el("devices").append(renderDevice(device));
+    el("otherDevices").replaceChildren(...other.map(renderDevice));
+    el("otherDevicesWrap").hidden = other.length === 0;
+    el("otherDevicesSummary").textContent = `Другие BLE-устройства (${other.length})`;
   } catch (error) {
     show("printerMsg", error.message, false);
   } finally {
@@ -180,32 +386,181 @@ el("scanBtn").onclick = async () => {
   }
 };
 
+function matchesProtocol(name, transport) {
+  if (transport === "printmaster") return /P50|MARKLIFE|PHOMEMO|P1[125]|D3[05]|Q30|M02|HP[34]/i.test(name);
+  if (transport === "mifa" || transport === "ble") return /MIFA|CAT|MX|GB|GT01|ZS283A/i.test(name);
+  return false;
+}
+
+function renderDevice(device) {
+  const row = document.createElement("div");
+  const selected = config?.printer?.id === device.id;
+  row.className = `device${selected ? " selected" : ""}`;
+  const copy = document.createElement("div");
+  copy.className = "device-name";
+  copy.textContent = device.name;
+  const meta = document.createElement("span");
+  meta.className = "device-meta";
+  meta.textContent = `${signalText(device.rssi)} · ${device.rssi} dBm`;
+  copy.append(meta);
+  const pick = document.createElement("button");
+  pick.type = "button";
+  pick.textContent = selected ? "Выбран" : "Выбрать";
+  pick.disabled = selected;
+  pick.onclick = async () => {
+    try {
+      const isP50 = /P50/i.test(device.name);
+      await api("/config", {
+        method: "POST",
+        body: JSON.stringify({
+          printer: { name: device.name, id: device.id },
+          transport: isP50 ? "printmaster" : el("transport").value,
+          width: isP50 ? 384 : Number(el("width").value),
+          ...(isP50 ? { labelWidthMm: 40, labelHeightMm: 30, offsetXmm: 0, offsetYmm: 0, density: 5, paperType: "gap", trim: false, trimHorizontal: false } : {})
+        })
+      });
+      show("printerMsg", `Выбран ${device.name}`, true);
+      await load();
+    } catch (error) {
+      show("printerMsg", error.message, false);
+    }
+  };
+  row.append(copy, pick);
+  return row;
+}
+
+function signalText(rssi) {
+  if (rssi >= -55) return "Отличный сигнал";
+  if (rssi >= -70) return "Хороший сигнал";
+  if (rssi >= -82) return "Слабый сигнал";
+  return "Очень слабый сигнал";
+}
+
+el("transport").onchange = updateProtocolOptions;
+el("labelWidthMm").oninput = updateMediaSummary;
+el("labelHeightMm").oninput = updateMediaSummary;
+el("offsetXmm").oninput = renderCalibrationPreview;
+el("offsetYmm").oninput = renderCalibrationPreview;
+el("resetOffsets").onclick = () => {
+  el("offsetXmm").value = "0";
+  el("offsetYmm").value = "0";
+  renderCalibrationPreview();
+};
+
+function drawTarget(ctx, x, y, size, circle = true) {
+  ctx.save();
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - size, y);
+  ctx.lineTo(x + size, y);
+  ctx.moveTo(x, y - size);
+  ctx.lineTo(x, y + size);
+  if (circle) {
+    const radius = Math.max(4, size * 0.55);
+    ctx.moveTo(x + radius, y);
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCalibrationLabel(ctx, width, height, widthMm, heightMm) {
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = "#000";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(3, 3, width - 6, height - 6);
+
+  const corner = Math.max(13, Math.min(18, Math.round(Math.min(width, height) * 0.065)));
+  const targetSize = Math.max(7, Math.round(corner * 0.55));
+  drawTarget(ctx, corner, corner, targetSize);
+  drawTarget(ctx, width - corner, corner, targetSize);
+  drawTarget(ctx, corner, height - corner, targetSize);
+  drawTarget(ctx, width - corner, height - corner, targetSize);
+
+  const safeInset = corner + targetSize + 5;
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(safeInset, safeInset, width - safeInset * 2, height - safeInset * 2);
+  ctx.restore();
+
+  const centerX = Math.round(width / 2);
+  const centerY = Math.round(height / 2);
+  drawTarget(ctx, centerX, centerY, 13);
+
+  ctx.fillStyle = "#000";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 ${Math.max(15, Math.round(height * 0.085))}px "Avenir Next", sans-serif`;
+  ctx.fillText(`${widthMm} × ${heightMm} мм`, centerX, Math.round(height * 0.31));
+
+  ctx.font = `600 ${Math.max(10, Math.round(height * 0.05))}px "Avenir Next", sans-serif`;
+  ctx.fillText("ВЕРХ ↑", centerX, safeInset + 7);
+  ctx.fillText(new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), centerX, Math.round(height * 0.7));
+
+  ctx.font = `700 ${Math.max(9, Math.round(height * 0.045))}px ui-monospace, monospace`;
+  ctx.textAlign = "left";
+  ctx.fillText("X→", safeInset + 4, height - safeInset - 7);
+  ctx.textAlign = "right";
+  ctx.fillText("Y↓", width - safeInset - 4, height - safeInset - 7);
+}
+
+function renderCalibrationPreview() {
+  const isP50 = el("transport").value === "printmaster";
+  const widthMm = Number(el("labelWidthMm").value) || 40;
+  const heightMm = Number(el("labelHeightMm").value) || 30;
+  const width = isP50 ? Math.round(widthMm * 8) : Number(el("width").value) || 384;
+  const height = isP50 ? Math.round(heightMm * 8) : 220;
+  const canvas = el("calibrationCanvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  const offsetX = isP50 ? Number(el("offsetXmm").value) || 0 : 0;
+  const offsetY = isP50 ? Number(el("offsetYmm").value) || 0 : 0;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  ctx.translate(Math.round(offsetX * 8), Math.round(offsetY * 8));
+  drawCalibrationLabel(ctx, width, height, isP50 ? widthMm : Math.round(width / 8), isP50 ? heightMm : Math.round(height / 8));
+  ctx.restore();
+  el("offsetSummary").textContent = `X ${formatOffset(offsetX)} мм · Y ${formatOffset(offsetY)} мм`;
+}
+
+function formatOffset(value) {
+  return `${value > 0 ? "+" : ""}${value}`;
+}
+
 el("testBtn").onclick = async () => {
   el("testBtn").disabled = true;
   show("testMsg", "Печатаю…", true);
   try {
-    const width = config ? config.width : 384;
+    const isP50 = el("transport").value === "printmaster";
+    const widthMm = Number(el("labelWidthMm").value);
+    const heightMm = Number(el("labelHeightMm").value);
+    const width = isP50 ? Math.round(widthMm * 8) : (config ? config.width : 384);
+    const height = isP50 ? Math.round(heightMm * 8) : 220;
     const canvas = document.createElement("canvas");
     canvas.width = width;
-    canvas.height = 220;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, width, 220);
-    ctx.fillStyle = "#000";
-    ctx.font = "bold 28px -apple-system";
-    ctx.fillText("Thermal Bridge", 8, 36);
-    ctx.font = "16px -apple-system";
-    ctx.fillText(new Date().toLocaleString("ru-RU"), 8, 64);
-    ctx.fillText("Ширина: " + width + " точек", 8, 88);
-    const grad = ctx.createLinearGradient(8, 0, width - 8, 0);
-    grad.addColorStop(0, "#000");
-    grad.addColorStop(1, "#fff");
-    ctx.fillStyle = grad;
-    ctx.fillRect(8, 108, width - 16, 40);
-    ctx.fillStyle = "#000";
-    for (let x = 8; x < width - 8; x += 8) ctx.fillRect(x, 168, 4, 24);
+    drawCalibrationLabel(
+      ctx,
+      width,
+      height,
+      isP50 ? widthMm : Math.round(width / 8),
+      isP50 ? heightMm : Math.round(height / 8)
+    );
     const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-    const result = await api("/jobs?ext=png&trim=0", { method: "POST", body: blob });
+    const params = new URLSearchParams({ ext: "png", trim: "0" });
+    if (isP50) {
+      params.set("labelWidthMm", String(widthMm));
+      params.set("labelHeightMm", String(heightMm));
+      params.set("offsetXmm", el("offsetXmm").value);
+      params.set("offsetYmm", el("offsetYmm").value);
+    }
+    const result = await api(`/jobs?${params}`, { method: "POST", body: blob });
     show("testMsg", `Отправлено (${result.bytes} байт)`, true);
     load();
   } catch (error) {

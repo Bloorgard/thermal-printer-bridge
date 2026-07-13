@@ -72,19 +72,27 @@ export async function scanBle(options = {}) {
 }
 
 export async function sendMifaBle(buffer, options = {}) {
+  return sendBle(buffer, "mifa", options);
+}
+
+export async function sendPrintMasterBle(buffer, options = {}) {
+  return sendBle(buffer, "printmaster", options);
+}
+
+async function sendBle(buffer, protocol, options = {}) {
   const output = options.output || process.env.THERMAL_BRIDGE_OUTPUT;
   if (output) {
     await fs.writeFile(output, buffer);
-    return { mode: "file", output, protocol: "mifa" };
+    return { mode: "file", output, protocol };
   }
 
-  const jobPath = path.join(os.tmpdir(), `thermal-bridge-mifa-${Date.now()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}.bin`);
+  const jobPath = path.join(os.tmpdir(), `thermal-bridge-${protocol}-${Date.now()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}.bin`);
   await fs.writeFile(jobPath, buffer);
 
-  const name = options.name || process.env.THERMAL_BRIDGE_BLE_NAME || "Mifa_A20";
+  const name = options.name || process.env.THERMAL_BRIDGE_BLE_NAME || (protocol === "printmaster" ? "P50" : "Mifa_A20");
   const id = options.id || process.env.THERMAL_BRIDGE_BLE_ID || "";
-  const chunkSize = String(options.chunkSize || process.env.THERMAL_BRIDGE_BLE_CHUNK_SIZE || 60);
-  const chunkPause = String(options.chunkPause || process.env.THERMAL_BRIDGE_BLE_CHUNK_PAUSE || 18);
+  const chunkSize = String(options.chunkSize || process.env.THERMAL_BRIDGE_BLE_CHUNK_SIZE || (protocol === "printmaster" ? 90 : 60));
+  const chunkPause = String(options.chunkPause || process.env.THERMAL_BRIDGE_BLE_CHUNK_PAUSE || (protocol === "printmaster" ? 8 : 18));
   const rowPause = String(options.rowPause || process.env.THERMAL_BRIDGE_BLE_ROW_PAUSE || 16);
   const batchRows = String(options.batchRows || process.env.THERMAL_BRIDGE_BLE_BATCH_ROWS || 48);
   const batchPause = String(options.batchPause || process.env.THERMAL_BRIDGE_BLE_BATCH_PAUSE || 420);
@@ -106,6 +114,8 @@ export async function sendMifaBle(buffer, options = {}) {
       name,
       "--id",
       id,
+      "--protocol",
+      protocol,
       "--chunk-size",
       chunkSize,
       "--chunk-pause",
@@ -125,7 +135,7 @@ export async function sendMifaBle(buffer, options = {}) {
 
   return {
     mode: "ble",
-    protocol: "mifa",
+    protocol,
     name,
     id,
     bytes: buffer.length,

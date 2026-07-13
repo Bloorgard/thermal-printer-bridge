@@ -5,14 +5,18 @@ let args = CommandLine.arguments
 let filePath = value(after: "--file") ?? ""
 let nameFilter = value(after: "--name") ?? "Mifa_A20"
 let idFilter = value(after: "--id") ?? ""
-let preferredServiceUUIDs = ["AE30", "AF30", "FFC0", "FDC2", "FFE0"].map { CBUUID(string: $0) }
-let writeUUID = CBUUID(string: "AE01")
+let printerProtocol = value(after: "--protocol") ?? "mifa"
+let preferredServiceUUIDs = printerProtocol == "printmaster"
+  ? ["FF00", "E7810A71-73AE-499D-8C15-FAA9AEF0C3F2", "49535343-FE7D-4AE5-8FA9-9FAFD205E455"].map { CBUUID(string: $0) }
+  : ["AE30", "AF30", "FFC0", "FDC2", "FFE0"].map { CBUUID(string: $0) }
+let writeUUID = CBUUID(string: printerProtocol == "printmaster" ? "FF02" : "AE01")
 let chunkSize = Int(value(after: "--chunk-size") ?? "60") ?? 60
 let chunkPauseMs = Int(value(after: "--chunk-pause") ?? "18") ?? 18
 let rowPauseMs = Int(value(after: "--row-pause") ?? "16") ?? 16
 let batchRows = Int(value(after: "--batch-rows") ?? "48") ?? 48
 let batchPauseMs = Int(value(after: "--batch-pause") ?? "420") ?? 420
 let timeoutSeconds = Double(value(after: "--timeout") ?? "45") ?? 45
+let lingerMs = Int(value(after: "--linger-ms") ?? (printerProtocol == "printmaster" ? "2000" : "0")) ?? 0
 let verbose = args.contains("--verbose")
 let forceWriteResponse = args.contains("--write-response")
 let scanMode = args.contains("--scan")
@@ -31,6 +35,7 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
   let nameFilter: String
   let idFilter: String
   let preferredServiceUUIDs: [CBUUID]
+  let printerProtocol: String
   let chunkSize: Int
   let chunkPauseMs: Int
   let rowPauseMs: Int
@@ -48,13 +53,19 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
   var activeCommand: UInt8?
   var sendScheduled = false
   var waitingForReady = false
+  var waitingForCredit = false
+  var usesFlowControl = false
+  var credits = 0
+  var writeInFlight = false
+  var completionScheduled = false
   var discovered = Set<UUID>()
 
-  init(payload: Data, nameFilter: String, idFilter: String, preferredServiceUUIDs: [CBUUID], chunkSize: Int, chunkPauseMs: Int, rowPauseMs: Int, batchRows: Int, batchPauseMs: Int) {
+  init(payload: Data, nameFilter: String, idFilter: String, preferredServiceUUIDs: [CBUUID], printerProtocol: String, chunkSize: Int, chunkPauseMs: Int, rowPauseMs: Int, batchRows: Int, batchPauseMs: Int) {
     self.payload = payload
     self.nameFilter = nameFilter
     self.idFilter = idFilter
     self.preferredServiceUUIDs = preferredServiceUUIDs
+    self.printerProtocol = printerProtocol
     self.chunkSize = chunkSize
     self.chunkPauseMs = chunkPauseMs
     self.rowPauseMs = rowPauseMs
@@ -131,7 +142,7 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
       warn("services \(services)")
     }
     guard let service = peripheral.services?.first(where: { preferredServiceUUIDs.contains($0.uuid) }) else {
-      fail("BLE service AE30/AF30/FFC0/FDC2/FFE0 not found")
+      fail("BLE service for \(printerProtocol) protocol not found")
     }
     peripheral.discoverCharacteristics(nil, for: service)
   }
@@ -151,13 +162,19 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
     writeCharacteristic = characteristic
     writeType = !forceWriteResponse && characteristic.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
+    usesFlowControl = printerProtocol == "printmaster"
+      && (service.characteristics ?? []).contains(where: { $0.uuid == CBUUID(string: "FF03") })
     for characteristic in service.characteristics ?? [] where characteristic.properties.contains(.notify) {
       peripheral.setNotifyValue(true, for: characteristic)
     }
     for characteristic in readableCharacteristics {
       peripheral.readValue(for: characteristic)
     }
-    sendNext()
+    if usesFlowControl {
+      waitingForCredit = true
+    } else {
+      sendNext()
+    }
   }
 
   func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
@@ -168,10 +185,20 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     if verbose, let value = characteristic.value {
       warn("read/notify \(characteristic.uuid.uuidString) value=\(hex(value))")
     }
+    if printerProtocol == "printmaster", characteristic.uuid == CBUUID(string: "FF03"), let value = characteristic.value, value.count >= 2 {
+      if value[0] == 0x01 {
+        credits += Int(value[1])
+        if waitingForCredit && !writeInFlight {
+          waitingForCredit = false
+          sendNext()
+        }
+      }
+    }
   }
 
   func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
     if let error { fail("write: \(error.localizedDescription)") }
+    writeInFlight = false
     if writeType == .withResponse {
       scheduleNext(after: nextDelayMs)
     }
@@ -189,10 +216,16 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
 
   func sendNext() {
     guard let peripheral, let writeCharacteristic else { return }
+    if writeInFlight { return }
     if offset >= payload.count {
-      central.cancelPeripheralConnection(peripheral)
-      print("sent \(payload.count) bytes to \(peripheral.name ?? "BLE printer")")
-      exit(0)
+      if completionScheduled { return }
+      completionScheduled = true
+      DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(lingerMs)) {
+        self.central.cancelPeripheralConnection(peripheral)
+        print("sent \(self.payload.count) bytes to \(peripheral.name ?? "BLE printer")")
+        exit(0)
+      }
+      return
     }
 
     if writeType == .withoutResponse && !peripheral.canSendWriteWithoutResponse {
@@ -200,13 +233,20 @@ final class Sender: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
       return
     }
 
+    if usesFlowControl && credits <= 0 {
+      waitingForCredit = true
+      return
+    }
+
     if offset >= activePacketEnd {
-      activePacketEnd = mifaPacketEnd(at: offset) ?? payload.count
-      activeCommand = mifaCommand(at: offset)
+      activePacketEnd = printerProtocol == "mifa" ? (mifaPacketEnd(at: offset) ?? payload.count) : payload.count
+      activeCommand = printerProtocol == "mifa" ? mifaCommand(at: offset) : nil
     }
 
     let packetEnd = activePacketEnd
     let end = min(offset + chunkSize, packetEnd)
+    if usesFlowControl { credits -= 1 }
+    if writeType == .withResponse { writeInFlight = true }
     peripheral.writeValue(payload.subdata(in: offset..<end), for: writeCharacteristic, type: writeType)
     offset = end
     nextDelayMs = chunkPauseMs
@@ -296,6 +336,7 @@ let sender: Sender? = scanMode ? nil : Sender(
   nameFilter: nameFilter,
   idFilter: idFilter,
   preferredServiceUUIDs: preferredServiceUUIDs,
+  printerProtocol: printerProtocol,
   chunkSize: chunkSize,
   chunkPauseMs: chunkPauseMs,
   rowPauseMs: rowPauseMs,

@@ -90,3 +90,20 @@ test("POST /jobs prints and updates lastJob", async () => {
   const status = await (await fetch(`${base}/status`)).json();
   assert.equal(status.lastJob.ok, true);
 });
+
+test("POST /jobs builds a Print Master job for P50", async () => {
+  const png = new PNG({ width: 40, height: 30 });
+  png.data.fill(255);
+  const out = path.join(dir, "out-printmaster.bin");
+  const res = await fetch(
+    `${base}/jobs?ext=png&transport=printmaster&labelWidthMm=40&output=${encodeURIComponent(out)}`,
+    { method: "POST", body: PNG.sync.write(png) }
+  );
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.result.protocol, "printmaster");
+  const job = fs.readFileSync(out);
+  assert.deepEqual(job.subarray(0, 3), Buffer.from([0x1f, 0xb2, 0x00]));
+  assert.ok(job.includes(Buffer.from([0x1f, 0x80, 0x01, 0x20])));
+  assert.ok(job.includes(Buffer.from([0x1f, 0x10, 0x00, 0x30])));
+});
