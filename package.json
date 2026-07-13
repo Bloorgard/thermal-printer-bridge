@@ -1,7 +1,10 @@
 {
   "name": "thermal-printer-bridge",
   "version": "0.1.0",
+  "description": "Local macOS bridge for BLE and ESC/POS thermal printers",
   "private": true,
+  "license": "MIT",
+  "repository": "github:Bloorgard/thermal-printer-bridge",
   "type": "module",
   "scripts": {
     "start": "node src/server.js",

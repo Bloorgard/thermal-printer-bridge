@@ -1038,7 +1038,7 @@ git commit -m "feat: settings page with printer scan and test print"
 #!/usr/bin/env bash
 set -euo pipefail
 
-TARBALL_URL="${THERMAL_BRIDGE_TARBALL:-https://github.com/PLACEHOLDER_USER/thermal-printer-bridge/archive/refs/heads/main.tar.gz}"
+TARBALL_URL="${THERMAL_BRIDGE_TARBALL:-https://github.com/Bloorgard/thermal-printer-bridge/archive/refs/heads/main.tar.gz}"
 BASE_DIR="$HOME/.thermal-bridge"
 APP_DIR="$BASE_DIR/app"
 PLIST_PATH="$HOME/Library/LaunchAgents/local.thermal-bridge.plist"
@@ -1132,8 +1132,7 @@ echo "Готово! Настройки: http://127.0.0.1:3034"
 echo "Удаление: bash $APP_DIR/uninstall.sh"
 ```
 
-`PLACEHOLDER_USER` заменить на реальный GitHub-логин при публикации (отдельный
-коммит после создания репозитория на GitHub).
+При публикации адрес заменён на `Bloorgard/thermal-printer-bridge`.
 
 - [ ] **Step 2: Создать `uninstall.sh`**
 
@@ -1205,7 +1204,7 @@ git commit -m "feat: one-command install with launchd service and CUPS setup"
 ## Установка (одна команда)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/PLACEHOLDER_USER/thermal-printer-bridge/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Bloorgard/thermal-printer-bridge/main/install.sh | bash
 ```
 
 Скрипт спросит пароль администратора один раз (для установки системного
@@ -1253,7 +1252,7 @@ npm test
 Mifa) или serial ESC/POS. Дизайн: `docs/superpowers/specs/`.
 ```
 
-`PLACEHOLDER_USER` заменить на реальный логин вместе с install.sh.
+Адрес репозитория синхронизируется с `install.sh`.
 
 - [ ] **Step 2: Прогнать тесты, финальный коммит**
 
@@ -1271,8 +1270,7 @@ git commit -m "docs: user-facing README with one-command install"
 - **Покрытие спеки:** конфиг → Task 1–2; страница и API → Task 2–4; скан → Task 3;
   LaunchAgent/install/uninstall/`--local` → Task 5; README с ограничениями → Task 6.
   `POST /test-print` заменён на canvas-печать с клиента — спека правится в Task 4 Step 2.
-- **Плейсхолдеры:** единственный намеренный — `PLACEHOLDER_USER` (GitHub-логин
-  неизвестен до публикации), помечен в Task 5 и Task 6.
+- **Плейсхолдеры:** адрес GitHub обновлён перед публикацией.
 - **Согласованность типов:** `loadConfig()/saveConfig()` (Task 1) используются в
   server.js (Task 2) с теми же сигнатурами; `scanBle` (Task 3) — как в импорте;
   формы страницы (Task 4) шлют ключи, которые принимает `validate` (Task 1).

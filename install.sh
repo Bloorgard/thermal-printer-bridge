@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-TARBALL_URL="${THERMAL_BRIDGE_TARBALL:-https://github.com/PLACEHOLDER_USER/thermal-printer-bridge/archive/refs/heads/main.tar.gz}"
+TARBALL_URL="${THERMAL_BRIDGE_TARBALL:-https://github.com/Bloorgard/thermal-printer-bridge/archive/refs/heads/main.tar.gz}"
 BASE_DIR="$HOME/.thermal-bridge"
 APP_DIR="$BASE_DIR/app"
 PLIST_PATH="$HOME/Library/LaunchAgents/local.thermal-bridge.plist"
@@ -28,13 +28,13 @@ NODE_BIN="$(command -v node)"
 mkdir -p "$APP_DIR" "$LOG_DIR"
 if [ "$LOCAL_MODE" = "1" ]; then
   SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
-  rsync -a --delete --exclude node_modules --exclude .git "$SRC_DIR/" "$APP_DIR/"
+  rsync -a --delete --exclude node_modules --exclude .git --exclude .claude "$SRC_DIR/" "$APP_DIR/"
 else
   TMP_DIR="$(mktemp -d)"
   trap 'rm -rf "$TMP_DIR"' EXIT
   echo "Скачиваю Thermal Bridge…"
   curl -fsSL "$TARBALL_URL" | tar -xz -C "$TMP_DIR" --strip-components 1
-  rsync -a --delete --exclude node_modules "$TMP_DIR/" "$APP_DIR/"
+  rsync -a --delete --exclude node_modules --exclude .claude "$TMP_DIR/" "$APP_DIR/"
   rm -rf "$TMP_DIR"
 fi
 
